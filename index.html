@@ -254,6 +254,23 @@ const state = {
 
 const fmtMXN = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
 
+async function syncSingleItem(it) {
+  if (!it.notionPageId) return;
+  try {
+    await fetch("/api/item", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        notionPageId: it.notionPageId,
+        decision: it.decision,
+        comentario: it.comentario
+      })
+    });
+  } catch (e) {
+    console.error("Error sincronizando partida:", e);
+  }
+}
+
 async function loadProject() {
   const params = new URLSearchParams(window.location.search);
   const clave = params.get("clave") || "CTRL Mob";
@@ -336,9 +353,15 @@ function renderRooms() {
         btn.onclick = () => {
           it.decision = (it.decision === btn.dataset.d) ? "pending" : btn.dataset.d;
           renderAll();
+          syncSingleItem(it);
         };
       });
-      tr.querySelector(".comment-input").oninput = e => { it.comentario = e.target.value; };
+      let commentTimer = null;
+      tr.querySelector(".comment-input").oninput = e => {
+        it.comentario = e.target.value;
+        clearTimeout(commentTimer);
+        commentTimer = setTimeout(() => syncSingleItem(it), 700);
+      };
       tbody.appendChild(tr);
     }
 

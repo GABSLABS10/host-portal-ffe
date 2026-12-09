@@ -83,22 +83,34 @@ export default async function handler(req, res) {
     for (let i = 0; i < toUpdate.length; i += 5) {
       const batch = toUpdate.slice(i, i + 5);
       await Promise.all(
-        batch.map((it) => {
+        batch.map(async (it) => {
           let newStatus = "Cotizado";
           if (it.decision === "approved") newStatus = "Aprobado Cliente";
           else if (it.decision === "rejected") newStatus = "Por Cotizar";
 
           const props = {
-            "Estatus": { status: { name: newStatus } }
+            "Estatus": { status: { name: newStatus } },
+            "Aprobado Cliente": { checkbox: it.decision === "approved" }
           };
           if (it.comentario && it.comentario.trim()) {
             props["Notas"] = {
               rich_text: [{ text: { content: String(it.comentario).slice(0, 1900) } }]
             };
           }
-          return notionFetch(`https://api.notion.com/v1/pages/${it.notionPageId}`, "PATCH", token, {
-            properties: props
-          });
+          try {
+            return await notionFetch(`https://api.notion.com/v1/pages/${it.notionPageId}`, "PATCH", token, {
+              properties: props
+            });
+          } catch (e) {
+            // Si aún no crean la columna "Aprobado Cliente" en Notion, reintentar sin ella
+            if (String(e.message || "").includes("Aprobado Cliente")) {
+              delete props["Aprobado Cliente"];
+              return await notionFetch(`https://api.notion.com/v1/pages/${it.notionPageId}`, "PATCH", token, {
+                properties: props
+              });
+            }
+            throw e;
+          }
         })
       );
     }
