@@ -1,0 +1,9 @@
+{
+  "name": "host-portal-ffe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

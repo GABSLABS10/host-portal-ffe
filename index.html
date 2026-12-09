@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOST · Aprobación de Presupuesto FF&E</title>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --card: #ffffff;
+    --ink: #18181b;
+    --muted: #6b7280;
+    --line: #e4e4e7;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13.5px; line-height: 1.45;
+  }
+  .container { max-width: 1180px; margin: 0 auto; padding: 20px 14px 60px; }
+  .topbar {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 22px; margin-bottom: 16px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+  }
+  .brand-title { font-size: 24px; font-weight: 800; letter-spacing: 2px; margin: 0; }
+  .brand-sub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .proj-meta { text-align: right; }
+  @media (max-width: 640px) { .proj-meta { text-align: left; } }
+  .proj-name { font-size: 16px; font-weight: 700; }
+  .proj-addr { font-size: 11.5px; color: var(--muted); }
+
+  .progress-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 16px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    position: sticky; top: 8px; z-index: 20;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+  }
+  .progress-bar-wrap { flex: 1; min-width: 200px; height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--green); width: 0%; transition: width .25s; }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: #f4f4f5; }
+  .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn-dark:hover { background: #27272a; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .room-block {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    margin-bottom: 16px; overflow: hidden;
+  }
+  .room-head {
+    background: #fafafa; border-bottom: 1px solid var(--line);
+    padding: 11px 16px; font-weight: 700; font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; min-width: 780px; }
+  th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--line);
+    background: #fcfcfc;
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr.row-approved { background: rgba(220, 252, 231, 0.25); }
+  tr.row-changes  { background: rgba(254, 243, 199, 0.35); }
+  tr.row-rejected { background: rgba(254, 226, 226, 0.30); opacity: 0.72; }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .clave-badge {
+    font-family: Consolas, monospace; font-size: 11.5px; font-weight: 700;
+    background: #f4f4f5; padding: 3px 7px; border-radius: 5px;
+  }
+  .decision-group { display: flex; gap: 4px; }
+  .dec-btn {
+    border: 1px solid var(--line); background: #fff; border-radius: 6px;
+    padding: 6px 9px; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .dec-btn.sel-approved { background: var(--green-bg); color: var(--green); border-color: #86efac; font-weight: 700; }
+  .dec-btn.sel-changes  { background: var(--amber-bg); color: var(--amber); border-color: #fcd34d; font-weight: 700; }
+  .dec-btn.sel-rejected { background: var(--red-bg); color: var(--red); border-color: #fca5a5; font-weight: 700; }
+
+  .comment-input {
+    width: 100%; min-width: 150px; padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 6px; font-size: 12px;
+  }
+
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px;
+  }
+  @media (max-width: 860px) { .summary-grid { grid-template-columns: 1fr; } }
+  .box {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
+  }
+  .box h3 { margin: 0 0 12px; font-size: 15px; }
+  .sum-row {
+    display: flex; justify-content: space-between; padding: 7px 0;
+    border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums;
+  }
+  .sum-row.total {
+    border-bottom: none; border-top: 2px solid var(--ink);
+    margin-top: 6px; padding-top: 10px; font-size: 16px; font-weight: 800;
+  }
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .form-row input[type="text"], .form-row input[type="email"] {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; font-size: 13px;
+  }
+  canvas#sigPad {
+    width: 100%; height: 140px; border: 1px dashed #a1a1aa; border-radius: 8px;
+    background: #fafafa; cursor: crosshair; touch-action: none;
+  }
+  .status-banner {
+    margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; display: none;
+  }
+  .status-banner.ok { background: var(--green-bg); color: var(--green); display: block; }
+  .status-banner.err { background: var(--red-bg); color: var(--red); display: block; }
+
+  @media (max-width: 768px) {
+    .container { padding: 12px 10px 48px; }
+    .topbar { padding: 14px 16px; }
+    .progress-card { padding: 10px 12px; gap: 8px; top: 4px; }
+    .filter-pills { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+    .pill { white-space: nowrap; flex-shrink: 0; }
+    .table-wrap { overflow-x: visible; }
+    table, thead, tbody, tr, td { display: block; width: 100%; min-width: 0; }
+    thead { display: none; }
+    tbody tr {
+      padding: 12px 14px; border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    td { padding: 0; border-bottom: none; text-align: left !important; }
+    td:nth-child(1), td:nth-child(2), td:nth-child(3) { font-size: 12px; color: var(--muted); }
+    td:nth-child(4) { grid-column: 1 / -1; font-size: 14.5px; }
+    td:nth-child(5)::before { content: "Cant: "; color: var(--muted); font-size: 11.5px; }
+    td:nth-child(6)::before { content: "P.U: "; color: var(--muted); font-size: 11.5px; }
+    td:nth-child(7) { grid-column: 1 / -1; font-size: 14px; }
+    td:nth-child(7)::before { content: "Total: "; color: var(--muted); font-size: 12px; font-weight: 400; }
+    td:nth-child(8) { grid-column: 1 / -1; }
+    td:nth-child(9) { grid-column: 1 / -1; }
+    .decision-group { width: 100%; }
+    .dec-btn { flex: 1; padding: 9px 6px; font-size: 14px; text-align: center; }
+    .comment-input { padding: 9px 10px; font-size: 13px; }
+  }
+
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #fff; }
+    .container { max-width: 100%; padding: 0; }
+    .room-block, .box, .topbar { break-inside: avoid; border-color: #ccc; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <h1 class="brand-title">HOST</h1>
+      <div class="brand-sub">Architecture &amp; Design · Presupuesto de Mobiliario FF&amp;E</div>
+    </div>
+    <div class="proj-meta">
+      <div id="projName" class="proj-name">Conectando con Notion...</div>
+      <div id="projAddr" class="proj-addr"></div>
+    </div>
+  </div>
+
+  <div class="progress-card no-print">
+    <strong id="progressText">0 / 0 partidas revisadas</strong>
+    <div class="progress-bar-wrap"><div id="progressFill" class="progress-bar-fill"></div></div>
+    <div class="filter-pills">
+      <button class="pill active" data-filter="all">Todas</button>
+      <button class="pill" data-filter="pending">Pendientes</button>
+      <button class="pill" data-filter="approved">✅ Aprobadas</button>
+      <button class="pill" data-filter="changes">✏️ Con cambios</button>
+      <button class="pill" data-filter="rejected">❌ Rechazadas</button>
+    </div>
+    <button id="approveAllBtn" class="btn">✅ Aprobar pendientes</button>
+    <button onclick="window.print()" class="btn">🖨️ Imprimir / PDF</button>
+  </div>
+
+  <div id="roomsContainer"></div>
+
+  <div class="summary-grid">
+    <div class="box">
+      <h3>Resumen Financiero (Partidas Aprobadas / Con Cambios)</h3>
+      <div class="sum-row"><span>Subtotal Suministro de Mobiliario</span><strong id="sumSub">$0.00 MXN</strong></div>
+      <div class="sum-row"><span>Gestión FF&amp;E (10%)</span><span id="sumGestion">$0.00 MXN</span></div>
+      <div class="sum-row"><span>Montaje (10%)</span><span id="sumMontaje">$0.00 MXN</span></div>
+      <div class="sum-row"><span>Subtotal General</span><strong id="sumGeneral">$0.00 MXN</strong></div>
+      <div class="sum-row"><span>IVA (16%)</span><span id="sumIva">$0.00 MXN</span></div>
+      <div class="sum-row total"><span>Importe Total</span><span id="sumTotal">$0.00 MXN</span></div>
+      <p style="font-size:11px; color:var(--muted); margin-top:12px;">
+        Observaciones: Precios en MXN antes de IVA. Validez 30 días. No incluye instalación en sitio salvo especificación.
+      </p>
+    </div>
+
+    <div class="box">
+      <h3>Validación y Firma del Cliente</h3>
+      <div class="form-row">
+        <label>Nombre completo quien autoriza</label>
+        <input id="clientName" type="text" placeholder="Ej. Carlos Pérez" />
+      </div>
+      <div class="form-row">
+        <label>Correo electrónico</label>
+        <input id="clientEmail" type="email" placeholder="cliente@correo.com" />
+      </div>
+      <div class="form-row">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <label style="margin:0;">Firma digital</label>
+          <button id="clearSigBtn" class="btn no-print" style="padding:3px 8px; font-size:11px;">Limpiar firma</button>
+        </div>
+        <canvas id="sigPad" width="520" height="140"></canvas>
+      </div>
+      <div class="form-row">
+        <label style="display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;">
+          <input id="acceptTerms" type="checkbox" />
+          Acepto el presupuesto, partidas seleccionadas y observaciones de HOST.
+        </label>
+      </div>
+      <button id="submitBtn" class="btn btn-dark no-print" style="width:100%; justify-content:center; padding:11px;">
+        ✍️ Confirmar y Enviar Aprobación
+      </button>
+      <div id="statusBanner" class="status-banner"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  project: null,
+  filter: "all",
+  hasSigned: false
+};
+
+const fmtMXN = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
+
+async function loadProject() {
+  const params = new URLSearchParams(window.location.search);
+  const clave = params.get("clave") || "CTRL Mob";
+  try {
+    const r = await fetch(`/api/project?clave=${encodeURIComponent(clave)}`);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Error al cargar");
+    state.project = data;
+    document.getElementById("projName").textContent = data.projectName;
+    document.getElementById("projAddr").textContent = data.address;
+    renderAll();
+  } catch (err) {
+    document.getElementById("projName").textContent = "Error de conexión";
+    document.getElementById("roomsContainer").innerHTML = `<div class="box" style="color:#b91c1c;">${err.message}</div>`;
+  }
+}
+
+function renderAll() {
+  renderRooms();
+  updateSummary();
+}
+
+function renderRooms() {
+  const container = document.getElementById("roomsContainer");
+  container.innerHTML = "";
+  const items = state.project.items.filter(it => state.filter === "all" || it.decision === state.filter);
+
+  const groups = new Map();
+  for (const it of items) {
+    if (!groups.has(it.ubicacion)) groups.set(it.ubicacion, []);
+    groups.get(it.ubicacion).push(it);
+  }
+
+  for (const [room, list] of groups.entries()) {
+    const block = document.createElement("div");
+    block.className = "room-block";
+    const roomTotal = list.reduce((acc, x) => acc + (x.decision !== "rejected" ? x.cant * x.pu : 0), 0);
+    block.innerHTML = `<div class="room-head"><span>📍 ${room}</span><span>${list.length} partidas · ${fmtMXN(roomTotal)}</span></div>`;
+
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    const tbl = document.createElement("table");
+    tbl.innerHTML = `
+      <thead>
+        <tr>
+          <th>No.</th><th>Clave</th><th>Proveedor</th><th>Descripción</th>
+          <th class="num">Cant.</th><th class="num">P.U.</th><th class="num">Total</th>
+          <th class="no-print">Validación</th><th>Comentarios</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    `;
+    const tbody = tbl.querySelector("tbody");
+
+    for (const it of list) {
+      const tr = document.createElement("tr");
+      if (it.decision === "approved") tr.className = "row-approved";
+      else if (it.decision === "changes") tr.className = "row-changes";
+      else if (it.decision === "rejected") tr.className = "row-rejected";
+
+      tr.innerHTML = `
+        <td>${it.no}</td>
+        <td><span class="clave-badge">${it.clave}</span></td>
+        <td>${it.proveedor || "—"}</td>
+        <td><strong>${it.descripcion}</strong></td>
+        <td class="num">${it.cant}</td>
+        <td class="num">${fmtMXN(it.pu)}</td>
+        <td class="num"><strong>${fmtMXN(it.cant * it.pu)}</strong></td>
+        <td class="no-print">
+          <div class="decision-group">
+            <button class="dec-btn ${it.decision==='approved'?'sel-approved':''}" data-d="approved">✅</button>
+            <button class="dec-btn ${it.decision==='changes'?'sel-changes':''}" data-d="changes">✏️</button>
+            <button class="dec-btn ${it.decision==='rejected'?'sel-rejected':''}" data-d="rejected">❌</button>
+          </div>
+        </td>
+        <td><input class="comment-input" type="text" value="${(it.comentario||'').replace(/"/g,'&quot;')}" placeholder="Nota opcional..." /></td>
+      `;
+
+      tr.querySelectorAll(".dec-btn").forEach(btn => {
+        btn.onclick = () => {
+          it.decision = (it.decision === btn.dataset.d) ? "pending" : btn.dataset.d;
+          renderAll();
+        };
+      });
+      tr.querySelector(".comment-input").oninput = e => { it.comentario = e.target.value; };
+      tbody.appendChild(tr);
+    }
+
+    wrap.appendChild(tbl);
+    block.appendChild(wrap);
+    container.appendChild(block);
+  }
+}
+
+function updateSummary() {
+  const items = state.project.items;
+  const reviewed = items.filter(x => x.decision !== "pending").length;
+  document.getElementById("progressText").textContent = `${reviewed} / ${items.length} partidas revisadas`;
+  document.getElementById("progressFill").style.width = `${items.length ? (reviewed / items.length) * 100 : 0}%`;
+
+  const sub = items.reduce((acc, x) => acc + (x.decision !== "rejected" ? x.cant * x.pu : 0), 0);
+  const gestion = sub * state.project.gestionPct;
+  const montaje = sub * state.project.montajePct;
+  const general = sub + gestion + montaje;
+  const iva = general * state.project.ivaPct;
+  const total = general + iva;
+
+  document.getElementById("sumSub").textContent = fmtMXN(sub);
+  document.getElementById("sumGestion").textContent = fmtMXN(gestion);
+  document.getElementById("sumMontaje").textContent = fmtMXN(montaje);
+  document.getElementById("sumGeneral").textContent = fmtMXN(general);
+  document.getElementById("sumIva").textContent = fmtMXN(iva);
+  document.getElementById("sumTotal").textContent = fmtMXN(total);
+}
+
+/* Signature Pad */
+const canvas = document.getElementById("sigPad");
+const ctx = canvas.getContext("2d");
+ctx.lineWidth = 2.2;
+ctx.lineCap = "round";
+ctx.strokeStyle = "#18181b";
+let drawing = false;
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+const startDraw = e => { drawing = true; state.hasSigned = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+const moveDraw = e => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+const endDraw = () => { drawing = false; };
+
+canvas.addEventListener("mousedown", startDraw);
+canvas.addEventListener("mousemove", moveDraw);
+window.addEventListener("mouseup", endDraw);
+canvas.addEventListener("touchstart", startDraw, { passive: false });
+canvas.addEventListener("touchmove", moveDraw, { passive: false });
+window.addEventListener("touchend", endDraw);
+
+document.getElementById("clearSigBtn").onclick = () => {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  state.hasSigned = false;
+};
+
+document.querySelectorAll(".pill[data-filter]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".pill[data-filter]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.filter = btn.dataset.filter;
+    renderRooms();
+  };
+});
+
+document.getElementById("approveAllBtn").onclick = () => {
+  state.project.items.forEach(it => { if (it.decision === "pending") it.decision = "approved"; });
+  renderAll();
+};
+
+document.getElementById("submitBtn").onclick = async () => {
+  const name = document.getElementById("clientName").value.trim();
+  const email = document.getElementById("clientEmail").value.trim();
+  const accepted = document.getElementById("acceptTerms").checked;
+  const banner = document.getElementById("statusBanner");
+  const btn = document.getElementById("submitBtn");
+
+  if (!name) { banner.className = "status-banner err"; banner.textContent = "Ingresa tu nombre para firmar."; return; }
+  if (!state.hasSigned) { banner.className = "status-banner err"; banner.textContent = "Dibuja tu firma en el recuadro."; return; }
+  if (!accepted) { banner.className = "status-banner err"; banner.textContent = "Marca la casilla de aceptación."; return; }
+
+  btn.disabled = true;
+  btn.textContent = "Sincronizando con Notion...";
+
+  try {
+    const payload = {
+      projectPageId: state.project.projectPageId,
+      clave: state.project.clave,
+      clientName: name,
+      clientEmail: email,
+      acceptedTerms: accepted,
+      signatureDataUrl: canvas.toDataURL("image/png"),
+      items: state.project.items
+    };
+
+    const r = await fetch("/api/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const res = await r.json();
+    if (!r.ok || !res.ok) throw new Error(res.error || "Error al guardar");
+
+    banner.className = "status-banner ok";
+    banner.textContent = `✅ ¡Listo! Se actualizaron ${res.notion.updatedItems} partidas en vivo en Notion y se registró tu firma.`;
+  } catch (err) {
+    banner.className = "status-banner err";
+    banner.textContent = "Error: " + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✍️ Confirmar y Enviar Aprobación";
+  }
+};
+
+loadProject();
+</script>
+</body>
+</html>
